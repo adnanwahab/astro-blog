@@ -1,0 +1,453 @@
+---
+interface Props { slug: string }
+const { slug } = Astro.props
+const studies = {
+  'visualizing-pensieve': {
+    title: 'The falling key', options: ['By the desk', 'At the door'],
+    label: 'Replay time', min: 0, max: 3, step: .01, value: 1.34,
+    image: 'A brass key tumbles from the edge of a desk onto a teal rug.',
+    note: 'Compare the two views at the same instant.',
+  },
+  'simulating-a-city': {
+    title: '48 households', options: ['Day', 'Night'],
+    label: 'Floors', min: 1, max: 8, step: 1, value: 3,
+    image: 'An isometric neighborhood with eight buildings around a small park.',
+    note: '8 lots × 2 homes per floor, assuming one household per home.',
+  },
+  'a-million-particles': {
+    title: '2,400 particles', options: ['Attract', 'Repel'],
+    label: 'Speed', min: .1, max: 3, step: .1, value: 1,
+    image: 'A spiral of stars. Move the pointer, drag, or use the arrow keys to move its center.',
+    note: 'Move your pointer or drag across the field. Arrow keys work too.',
+  },
+}
+const study = studies[slug as keyof typeof studies]
+const field = slug === 'a-million-particles'
+---
+{study && (
+  <section class="study" data-study={slug} aria-label={slug === 'simulating-a-city' ? 'Housing capacity' : study.title}>
+    <div class="cap">
+      <strong>{study.title}</strong>
+      <div class="modes">
+        {study.options.map((option, i) => <button type="button" aria-pressed={i === 0}>{option}</button>)}
+      </div>
+    </div>
+    <canvas width="720" height="360" role="img" tabindex={field ? 0 : undefined} aria-label={study.image} />
+    <div class="bar">
+      {slug !== 'simulating-a-city' && (
+        <button type="button" class="play" aria-label="Play">
+          <svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor" aria-hidden="true">
+            <path class="go" d="M5 2.5v15l12-7.5z" />
+            <path class="stop" d="M4 3h4v14H4z M12 3h4v14h-4z" />
+          </svg>
+        </button>
+      )}
+      <span>{study.label}</span>
+      <input aria-label={study.label} type="range" min={study.min} max={study.max} step={study.step} value={study.value} />
+      <output></output>
+    </div>
+    <div class="note">{study.note}</div>
+    <noscript>Enable JavaScript to try this example.</noscript>
+  </section>
+)}
+<style>
+  .study {
+    background:#101c30;
+    color:#edf6ff;
+    margin:2rem 0;
+    border:1px solid #2a3e55;
+    border-radius:14px;
+    overflow:hidden;
+    font: 15px/1.4 var(--sans, system-ui);
+  }
+  .study .cap, .study .bar {
+    display:flex; align-items:center; justify-content:space-between;
+    gap:12px; padding:14px clamp(12px, 3%, 20px);
+  }
+  .study .cap { flex-wrap:wrap; gap:8px; }
+  .cap strong { font-size:16px; color:#f2f6fc; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
+  .modes { display:flex; padding:3px; background:#090f20; border-radius:9px; }
+  .study button {
+    color:#a9bbce; font:600 13px/1.3 var(--sans, system-ui);
+    background:transparent; border:none; border-radius:6px; padding:8px 12px; cursor:pointer;
+  }
+  .study button:hover { color:white; background:#20354d; }
+  .study button[aria-pressed=true] { background:#254154; color:#81f3d8; }
+  .study button.play {
+    display:grid; place-items:center; padding:8px;
+    background:#65edca; border-radius:50%; color:#092735;
+  }
+  .study button.play:hover { background:#b0ffe9; }
+  .play[data-playing=true] .go, .play:not([data-playing=true]) .stop { display:none; }
+  .study :focus-visible { outline:2px solid #ffb280; outline-offset:2px; }
+  .study canvas { display:block; margin:0; width:100%; height:auto; background:#0a1120; outline-offset:-3px; }
+  .study canvas[tabindex] { touch-action:none; cursor:crosshair; }
+  .study .bar { padding-bottom:4px; color:#b2c4dc; font:12px/1.4 var(--mono, monospace); }
+  .bar input { flex:1; min-width:35px; margin:0; height:32px; accent-color:#65edca; cursor:pointer; }
+  .bar output { color:#89efdb; font:600 13px var(--mono, monospace); white-space:nowrap; }
+  .study .note { padding:6px clamp(12px, 3%, 20px) 16px; color:#b2c4dc; font-size:14px; }
+  @media(max-width:480px) {
+    .study .bar { gap:7px; }
+    .study .cap { font-size:15px; }
+    .study .modes { flex:1 0 100%; }
+    .study .modes button { flex:1; }
+    .study .note { font-size:13px; }
+  }
+</style>
+<script>
+  const W = 720, H = 360, TAU = Math.PI * 2
+  const clamp = (n:number, max=1) => Math.min(max, Math.max(0,n))
+
+  function mount(root:HTMLElement) {
+    const canvas = root.querySelector('canvas')!
+    const ctx = canvas.getContext('2d')!
+    const slider = root.querySelector('input')!
+    const output = root.querySelector('output')!
+    const title = root.querySelector('strong')!
+    const note = root.querySelector('.note')!
+    const modes = root.querySelectorAll<HTMLButtonElement>('.modes button')
+    const play = root.querySelector<HTMLButtonElement>('.play')
+    const memory = root.dataset.study === 'visualizing-pensieve'
+    const galaxy = root.dataset.study === 'a-million-particles'
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    let alt = false, value = slider.valueAsNumber
+    let playing = galaxy && !reduced, visible = false, frame = 0, last = 0
+    const scale = Math.max(1, Math.min(2, window.devicePixelRatio || 1))
+    canvas.width = W * scale
+    canvas.height = H * scale
+    ctx.scale(scale, scale)
+    const box = (color:string | CanvasGradient,x:number,y:number,w:number,h:number) => {
+      ctx.fillStyle = color
+      ctx.fillRect(x,y,w,h)
+    }
+    const dot = (color:string,x:number,y:number,r:number) => {
+      ctx.fillStyle = color
+      ctx.beginPath()
+      ctx.arc(x,y,r,0,TAU)
+      ctx.fill()
+    }
+    const poly = (fill:string,...pts:number[]) => {
+      ctx.beginPath()
+      for (let i=0; i<pts.length; i+=2) ctx.lineTo(pts[i],pts[i+1])
+      ctx.closePath()
+      ctx.fillStyle = fill
+      ctx.fill()
+    }
+    const fade = (a:string,b:string,end=H) => {
+      const g = ctx.createLinearGradient(0,0,0,end)
+      g.addColorStop(0,a)
+      g.addColorStop(1,b)
+      return g
+    }
+    function glow(x:number,y:number,r:number,color:string) {
+      const g = ctx.createRadialGradient(x,y,0,x,y,r)
+      g.addColorStop(0,color)
+      g.addColorStop(1,color.slice(0,7)+'00')
+      box(g,x-r,y-r,r*2,r*2)
+    }
+
+    // Horizontal parallax is strongest for the chair, nearest the observer.
+    function keyScene(t:number) {
+      const shift = alt ? -42 : 0
+      box(fade('#162744','#385478',300),0,0,W,H)
+      const wx = alt ? 119 : 61
+      box('#0a182c',wx-9,9,272,156)
+      box(fade('#364988','#ffae80',152),wx,18,254,139)
+      dot('#ffe3a4',wx+132,84,24)
+      glow(wx+132,84,59,'#ffd78077')
+      for (let i=0;i<18;i++) {
+        const h = (i*29%47)+16, x=wx+i*14
+        box('#444971',x,157-h,14,h)
+        for(let j=0;j<4;j++) if(h>j*8+12) box('#ffbd8b',x+3,157-h+j*8+5,3,3)
+      }
+      for(const i of [80,166]) box('#15273d',wx+i,18,7,139)
+      box('#14283d',wx,66,254,6)
+      box('#497398',wx-15,154,284,6)
+      box('#182a46',wx-15,160,284,8)
+      box('#17263b',0,265,W,13)
+      box(fade('#725459','#282d44'),0,278,W,82)
+      for(let i=-8;i<=8;i++) poly('#202134',360+i*64,278,362+i*64,278,363+i*94,360,360+i*94,360)
+      for(const y of [288,310,341]) box('#242536',0,y,720,2)
+      const right = 590+shift
+      box('#132441',right,35,116,250)
+      for(let i=0;i<4;i++) {
+        box('#3e6282',right-3,86+i*56,122,6)
+        for(let j=0;j<8;j++) {
+          const h=25+(j*47+i*23)%19, x=right+9+j*12
+          box(['#33777e','#a05e54','#52769d','#a9947f'][(j+i*3)%4],x,86+i*56-h,10,h)
+          box('#e6c38a88',x,79+i*56,10,2)
+        }
+      }
+      ctx.save()
+      ctx.translate(shift,0)
+      poly('#165865',195,289,544,289,591,338,130,338)
+      poly('#328e8b',189,293,546,293,578,333,146,333)
+      poly('#185368',189,298,541,298,569,329,157,329)
+      for(let i=0;i<12;i++) {
+        const x=192+i*32
+        poly('#2c797b',x,324,x+10,319,x+20,324,x+10,328)
+      }
+      // Warm work light, a stack of books, and a wooden writing desk.
+      box('#162336',58,179,17,126)
+      box('#1e2a3f',317,179,18,126)
+      box('#32445b',317,179,6,126)
+      box('#462c38',33,178,342,24)
+      box('#a6634d',31,172,347,14)
+      box('#ffba79',31,171,347,5)
+      for(let i=0;i<3;i++) {
+        box(['#d87954','#397784','#527aa9'][i],73-i*5,159-i*13,71,12)
+        box('#cab699',77-i*5,162-i*13,66,6)
+      }
+      box('#19253b',195,95,6,72)
+      box('#111b32',177,166,43,5)
+      poly('#182436',196,94,234,66,239,70,199,102)
+      poly('#ffdd7f57',226,93,260,93,344,171,168,171)
+      glow(252,137,88,'#ffc26b80')
+      poly('#176974',213,96,227,68,247,68,267,96)
+      box('#ffe793',213,95,54,5)
+      box('#2b8692',253,141,30,30)
+      box('#87e2c9',253,141,30,4)
+      box('#276773',244,149,9,5)
+      box('#276773',244,152,4,11)
+      box('#276773',244,161,9,4)
+
+      // A 0.4 s fall from desk height followed by a short, inelastic bounce.
+      const flight = clamp((t-1.1)/.4)
+      const hop = clamp((t-1.5)/.16)
+      const x = 328+59*clamp((t-.67)/.43)+53*flight+15*hop
+      const y = 162+144*flight*flight-22*4*hop*(1-hop)
+      const blocked = alt && t>1.07
+      box('#0b263ca0',x-20,315,40,4)
+      glow(x,y,43,'#ffd56977')
+      ctx.save()
+      ctx.translate(x,y)
+      ctx.rotate(flight*3.14+hop*3.14)
+      box('#764a29',-12,-3,37,9)
+      box('#ffbd45',-12,-4,36,7)
+      box('#fff1a5',-12,-4,36,3)
+      box('#ffbe4b',17,2,7,8)
+      box('#ffbe4b',7,2,5,6)
+      dot('#ffe17d',-13,0,11)
+      dot('#a56327',-13,0,6)
+      dot('#ffe17d',-15,-5,2)
+      ctx.restore()
+      ctx.restore()
+      const chair = alt ? 316 : 521
+      box('#111b31',chair+7,210,14,130)
+      box('#111b31',chair+109,210,14,130)
+      box('#142036',chair-4,222,138,22)
+      box('#2b4861',chair-4,222,138,6)
+      box('#13253b',chair,115,130,111)
+      box('#29516c',chair+5,120,120,95)
+      box('#39617a',chair+6,120,118,6)
+      box('#21445b',chair+16,138,98,62)
+      box('#172b41',chair+21,232,88,110)
+      box('#142238',chair+23,241,84,99)
+      if (alt) {
+        box('#0a162b',0,0,62,H)
+        box('#172641',62,0,8,H)
+        box('#0a162b',638,0,82,H)
+        box('#172641',630,0,8,H)
+      }
+      const message = blocked ? 'The chair hides the key from this angle.' :
+        t<.67 ? 'The key rests near the edge of the desk.' :
+        t<1.1 ? 'The key slides toward the edge.' :
+        t<1.5 ? 'The key is falling. Switch views at this instant.' :
+        t<1.66 ? 'One bounce on the rug.' : 'The key settles on the teal rug.'
+      if (note.textContent !== message) note.textContent = message
+    }
+
+    function neighborhood(floors:number) {
+      const sky = alt ? ['#07112a','#2b4270'] : ['#3b83ae','#ffcf9e']
+      box(fade(sky[0],sky[1],228),0,0,W,H)
+      dot(alt?'#a0d7ed':'#ffe2a0',580,70,29)
+      glow(580,70,80,alt?'#90dafa44':'#ffd59188')
+      for(let i=0;i<60;i++) {
+        const x=(i*83)%720
+        if (alt) box('#aeccff',x,(i*71)%125,2,2)
+        const h=(i*163)%93
+        box(alt?'#1c3050':'#819da8',x,223-h,34,h)
+      }
+      box(fade(alt?'#0d1b30':'#346997',alt?'#091325':'#143455'),0,222,W,138)
+      // Each block occupies the same diamond at street level.
+      const tile = (c:string,x:number,y:number,w:number,h:number) =>
+        poly(c,x-w,y,x,y-h,x+w,y,x,y+h)
+      poly('#10213a',79,220,360,332,641,220,641,234,360,346,79,234)
+      tile(alt?'#1d3145':'#365266',360,220,281,112)
+      for(let k=0;k<4;k++) {
+        for(let n=0;n<18;n++) {
+          for (const side of [-1,1]) {
+            const x = 360+side*(k*90-(n+.5)*15)
+            const y = 112+k*36+(n+.5)*6
+            poly('#a8c0bd',x-4*side,y+1,x-2*side,y+2,x+5*side,y-1,x+3*side,y-2)
+          }
+        }
+      }
+      const tree = (x:number,y:number,h:number) => {
+        box('#44383a',x-2,y-h,4,h)
+        for (let i=0;i<2;i++) {
+          const w=11-i*3, b=y-6-i*9
+          poly(alt?'#19776f':'#2bbf8c',x-w,b,x,b-21,x+w,b)
+          poly(alt?'#11414a':'#0e7870',x,b,x,b-21,x+w,b)
+        }
+      }
+      for (let i=0;i<3;i++) for(let j=0;j<3;j++) {
+        const x = 360+(i-j)*90, y=148+(i+j)*36
+        tile(alt?'#426672':'#98c5b7',x,y,71,28.4)
+        tile(alt?'#264b4d':'#6ba68a',x,y-1,65,26)
+        if (i===1 && j===1) {
+          for(const side of [-1,1]) tree(x+side*37,y-1,22)
+          tile('#acccc1',x,y+4,27,10)
+          tile('#3eb8d2',x,y+4,22,8)
+          box('#d1f8ff',x-1,y-13,2,18)
+          continue
+        }
+        const warm = (i+j)%2
+        const left = alt ? '#2c5673' : warm?'#eaaf81':'#a9d4dc'
+        const right = alt ? '#1a3551' : warm?'#9d6558':'#537e9a'
+        const top = y-13*floors
+        poly(left,x-44,y,x,y+17.6,x,top+17.6,x-44,top)
+        poly(right,x,y+17.6,x+44,y,x+44,top,x,top+17.6)
+        for(let f=0;f<floors;f++) {
+          for (const side of [-1,1]) for(let col=0;col<3;col++) {
+            const a = 4+col*14, b = y+17.6-f*13-a*.4-3
+            const lit = alt && ((i*7+j*3+f+col+side)%4!==0)
+            const c = lit ? '#ffd189' : alt?'#132340':side>0?'#234560':'#3e718e'
+            poly(c,x+a*side,b,x+(a+9)*side,b-3.6,x+(a+9)*side,b-11.6,x+a*side,b-8)
+          }
+        }
+        tile(alt?'#608999':warm?'#ffe0af':'#d4efeb',x,top,44,17.6)
+        tile(alt?'#38617a':warm?'#cc9270':'#8bb2bd',x,top,35,14)
+        tile('#365573',x-9,top,16,6.4)
+        tile('#517499',x+9,top+3,11,4.4)
+        tree(x+(i===j?47:-45),y+6,17)
+      }
+      if (alt) glow(360,220,225,'#89cfdf0d')
+    }
+
+    // Orbit springs preserve a spiral at rest and deform it around the pointer.
+    let px = 360, py = 180, clock = 0
+    const stars = Array.from({length:galaxy ? 2400 : 0},(_,i)=>{
+      const radius = 16 + Math.pow(Math.random(),1.3)*325
+      const theta = (i%4)*TAU/4 + radius*.012 + (Math.random()-.5)*.75
+      return { radius, theta, x:360+Math.cos(theta)*radius,
+        y:180+Math.sin(theta)*radius*.58, vx:0, vy:0 }
+    })
+    function swarm(dt:number) {
+      const step = dt*value*60
+      clock += dt*value
+      box('#070d1f',0,0,W,H)
+      glow(360,180,230,'#23526ca6')
+      glow(px,py,96,alt?'#fb896744':'#55ffdd44')
+      ctx.globalCompositeOperation = 'lighter'
+      for(let i=0;i<stars.length;i++) {
+        const p = stars[i]
+        const angle = p.theta+clock*(.22+45/p.radius)
+        const dx = px-p.x, dy = py-p.y
+        const d2 = dx*dx + dy*dy + 500
+        const force = (alt?-50:36)/d2
+        const damping = Math.pow(.88, step)
+        p.vx = (p.vx+step*((360+p.radius*Math.cos(angle)-p.x)*.003+dx*force))*damping
+        p.vy = (p.vy+step*((180+p.radius*Math.sin(angle)*.58-p.y)*.003+dy*force))*damping
+        p.x += p.vx*step
+        p.y += p.vy*step
+        const size = (i%13===0 ? 3 : i%3===0 ? 2 : 1.25)
+        const color = i%7===0?'#ffa36d':i%2?'#4ddcc9':'#779af6'
+        ctx.fillStyle = color
+        ctx.globalAlpha = .72
+        ctx.fillRect(p.x,p.y,size,size)
+        if(i%3===0) {
+          ctx.globalAlpha = .075
+          ctx.fillRect(p.x-size,p.y-size,size*3,size*3)
+        }
+      }
+      ctx.globalCompositeOperation = 'source-over'
+      ctx.globalAlpha = 1
+      ctx.strokeStyle = alt?'#ffb280':'#65edca'
+      ctx.lineWidth = 1.5
+      ctx.beginPath()
+      ctx.arc(px,py,13,0,TAU)
+      ctx.stroke()
+      dot(ctx.strokeStyle,px,py,2)
+    }
+
+    function render(dt=0) {
+      if (memory) keyScene(value)
+      else if (galaxy) swarm(dt)
+      else {
+        neighborhood(value)
+        title.textContent = (value*16)+' households'
+      }
+      const readout = memory ? value.toFixed(2)+' s' : galaxy ? value.toFixed(1)+'×' : String(value)
+      if (output.textContent !== readout) {
+        output.textContent = readout
+        slider.setAttribute('aria-valuetext', readout)
+      }
+    }
+    function tick(now:number) {
+      frame = 0
+      if (!playing || !visible) return
+      const dt = last ? Math.min((now-last)*.001, .04) : 0
+      last = now
+      if (memory) {
+        value = clamp(value+dt,3)
+        slider.value = String(value)
+        if (value===3) playing = false
+      }
+      render(dt)
+      schedule()
+    }
+    function schedule() {
+      if (play && play.dataset.playing !== String(playing)) {
+        play.dataset.playing = String(playing)
+        play.setAttribute('aria-label', playing ? 'Pause' : 'Play')
+      }
+      if (playing && visible) {
+        if (!frame) frame = requestAnimationFrame(tick)
+      } else {
+        cancelAnimationFrame(frame)
+        frame = last = 0
+      }
+    }
+    modes.forEach((button,i)=>button.addEventListener('click',()=>{
+      alt = i===1
+      modes.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)))
+      render()
+    }))
+    slider.addEventListener('input',()=>{
+      value = slider.valueAsNumber
+      if(memory) playing = false
+      schedule()
+      render()
+    })
+    play?.addEventListener('click',()=>{
+      if (memory && !playing && value===3) value=0
+      playing = !playing
+      schedule()
+    })
+    if (galaxy) {
+      const move = (e:PointerEvent) => {
+        const b = canvas.getBoundingClientRect()
+        px = clamp((e.clientX-b.left)/b.width)*W
+        py = clamp((e.clientY-b.top)/b.height)*H
+        if (!playing) render()
+      }
+      canvas.addEventListener('pointerdown',move)
+      canvas.addEventListener('pointermove',move)
+      canvas.addEventListener('keydown',e=>{
+        if (!['ArrowRight','ArrowLeft','ArrowDown','ArrowUp'].includes(e.key)) return
+        e.preventDefault()
+        px = clamp(px+(e.key==='ArrowRight'?20:e.key==='ArrowLeft'?-20:0),W)
+        py = clamp(py+(e.key==='ArrowDown'?20:e.key==='ArrowUp'?-20:0),H)
+        if (!playing) render()
+      })
+    }
+    render()
+    if (play) new IntersectionObserver(([entry])=>{
+      visible = entry.isIntersecting
+      schedule()
+    }).observe(canvas)
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-study]').forEach(mount)
+</script>

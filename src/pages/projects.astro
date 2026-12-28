@@ -1,0 +1,24 @@
+---
+import Site from '../layouts/Site.astro';
+import Icon from '../components/Icon.astro';
+import {url,projects} from '../blog';
+---
+<Site title="Projects" section="Projects">
+  <section class="wrap page">
+    <h1>Projects</h1>
+    <p class="lede">Experiments you can play with, from a single memory to an entire city.</p>
+    <div class="projects">{projects.map(p=><a href={p.link}>
+      <img src={url('art/'+p.art+'.webp')} alt="" width="764" height="335" />
+      <h2>{p.name} <Icon name="external" size={22}/></h2>
+      <p>{p.text}</p>
+    </a>)}</div>
+  </section>
+</Site>
+<style>
+  .projects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:47px 36px;margin-top:42px}
+  img{width:100%;height:auto;aspect-ratio:2.25;object-fit:cover;border-radius:14px}
+  h2{display:flex;align-items:center;gap:12px;font-size:clamp(25px,3vw,36px);margin:24px auto 9px}
+  h2 svg{color:var(--teal)}
+  .projects p{color:var(--sub);max-width:31em;font-size:17px}
+  @media(max-width:730px){.projects{grid-template-columns:1fr;gap:30px}}
+</style>

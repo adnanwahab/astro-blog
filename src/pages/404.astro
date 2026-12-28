@@ -1,0 +1,8 @@
+---
+import Site from '../layouts/Site.astro';
+import {url} from '../blog';
+---
+<Site title="Page not found">
+  <section class="wrap page"><p class="eyebrow">404</p><h1>Page not found</h1><a class="more" href={url()}>Return to the observatory →</a></section>
+</Site>
+<style>.more{margin-top:24px}</style>

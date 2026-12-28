@@ -1,0 +1,20 @@
+---
+import Site from '../layouts/Site.astro';
+import Sky from '../components/Sky.astro';
+import Icon from '../components/Icon.astro';
+import PostCard from '../components/PostCard.astro';
+import {posts,url} from '../blog';
+---
+<Site section="Home">
+  <Sky/>
+  <section class="wrap" id="writing">
+    <div class="sectionhead">
+      <h2>Latest writing</h2>
+      <a class="more" href={url('blog/')}>View all posts <Icon name="right" size={18}/></a>
+    </div>
+    <div class="grid">{posts.slice(0,6).map((post,i)=><PostCard post={post} lazy={i>=3}/>)}</div>
+  </section>
+</Site>
+<style>
+  #writing{padding-top:clamp(36px,3.65vw,60px)}
+</style>

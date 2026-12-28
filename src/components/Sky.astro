@@ -1,0 +1,173 @@
+---
+import Icon from './Icon.astro';
+import {url,posts} from '../blog';
+const stars = Array.from({length:70}, (_,i)=>({
+  x:(i*137.5)%99, y:(i*i*17.23+5)%55,
+  depth:-100+i%6*55, delay:-(i%15)*.37, size: i%7===0? 3:2
+}));
+---
+<section class="hero" aria-labelledby="welcome">
+  <div class="stage" aria-hidden="true">
+    <div class="scene">
+      <img src={url('art/observatory.webp')} fetchpriority="high" alt="" width="2172" height="724"/>
+      {stars.map(({x,y,depth,delay,size},i)=><i class:list={['spark', {bright:i%7===0}]} style={`left:${x}%;top:${y}%;--delay:${delay}s;--size:${size}px;--z:${depth}px`}/>)}
+      <div class="meteor"></div>
+      <div class="lights">{stars.slice(0,18).map(({x,delay},i)=><i style={`left:${x}%;bottom:${i*i%80}%;--delay:${delay}s`}/>)}</div>
+    </div>
+  </div>
+  <div class="wrap copy">
+    <h1 id="welcome">Hi, I’m <em>Adnan</em><span>.</span></h1>
+    <p>I’m a software engineer and writer exploring games, simulations, and the future of memory.</p>
+    <div class="actions">
+      <a class="action" href="#writing">Explore writing <Icon name="down" size={17}/></a>
+      <a class="github" href="https://github.com/adnanwahab"><Icon name="github" size={19}/>GitHub<Icon name="external" size={15}/></a>
+    </div>
+  </div>
+  <div class="scene-tools">
+    <button class="gallery-toggle" aria-haspopup="dialog" aria-label="Open 3D gallery">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="m12 2 9 5v10l-9 5-9-5V7z M3 7l9 5 9-5M12 12v10"/>
+      </svg>3D gallery
+    </button>
+    <button class="motion" aria-label="Pause motion" title="Pause motion"><Icon name="pause" size={15}/><Icon name="play" size={15}/></button>
+  </div>
+</section>
+<dialog class="gallery" aria-label="3D writing gallery" id="gallery">
+  <div class="g-head"><span class="eyebrow">Writing gallery</span><button class="icon exit" aria-label="Close gallery"><Icon name="close" size={25}/></button></div>
+  <div class="camera">
+    <div class="wheel" style={`--count:${posts.length}`}>
+      {posts.map((post,index)=><a class="panel" href={post.href} style={`--i:${index}`} tabindex={index?'-1':'0'}>
+        <img src={post.image} alt="" loading="lazy" />
+        <div><span>{post.category}</span><h2>{post.title}</h2><span class="read">Read essay <Icon name="right" size={18}/></span></div>
+      </a>)}
+    </div>
+  </div>
+  <div class="g-foot"><button class="icon prev" aria-label="Previous essay"><Icon name="left" size={24}/></button><output aria-live="polite"></output><button class="icon next" aria-label="Next essay"><Icon name="right" size={24}/></button></div>
+</dialog>
+<style>
+  .hero{position:relative;isolation:isolate;overflow:hidden;background:#030a24;height:clamp(443px,36.8vw,620px);display:flex;align-items:center}
+  .stage{perspective:1250px;position:absolute;inset:0;z-index:-2}
+  .scene{position:absolute;inset:-2%;transform-style:preserve-3d;transform:rotateX(var(--pitch,0deg)) rotateY(var(--yaw,0deg));transition:transform .7s cubic-bezier(.1,.6,.2,1)}
+  .scene img{height:100%;width:116%;position:absolute;top:0;left:-.8%;object-fit:cover;object-position:14% 46%;transform:translateZ(-130px) scale(1.105);transform-origin:center}
+  .stage:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#040b20a1,rgba(6,14,37,.56) 28%,transparent 55%),linear-gradient(0deg,#080f1ce6 0%,#09101d3b 10%,transparent 25%)}
+  .spark,.lights i{position:absolute;display:block;background:#faffff;pointer-events:none}
+  .spark{width:var(--size);height:var(--size);box-shadow:0 0 7px #8cd5ff;animation:twinkle 4.9s var(--delay) ease-in-out infinite;transform:translateZ(var(--z))}
+  .bright:before,.bright:after{content:"";position:absolute;inset:-3px 1px;background:#fff5cc}
+  .bright:after{inset:1px -3px}
+  .lights{position:absolute;left:44%;bottom:2%;width:43%;height:33%;transform:translateZ(146px)}
+  .lights i{width:3px;height:3px;background:#ffdb85;box-shadow:0 0 6px 1px #ffb953;animation:drift 6s var(--delay) linear infinite}
+  .meteor{position:absolute;top:-5%;right:56%;width:84px;height:2px;opacity:0;background:linear-gradient(90deg,#fff,#79dfff80,transparent);animation:shoot 10s 2.8s infinite}
+  @keyframes shoot{0%{transform:translate3d(100px,0,100px) rotate(-32deg);opacity:0}4%{opacity:1}13%,100%{opacity:0;transform:translate3d(-280px,235px,100px) rotate(-32deg)}}
+  @keyframes twinkle{0%,100%{opacity:.08}50%{opacity:.96}}
+  @keyframes drift{0%,100%{opacity:0;transform:translate(0,10px)}35%{opacity:.94}62%{opacity:.66;transform:translate(-10px,-25px)}95%{opacity:0;transform:translate(14px,-45px)}}
+  .paused .scene *{animation-play-state:paused!important}
+  .copy{position:relative;padding:9px 0 6px}
+  h1{font-size:clamp(64px,6.75vw,101px);letter-spacing:-.052em;line-height:1.06;font-weight:480;text-shadow:0 4px 20px #07142b36}
+  em{font-weight:450;padding-right:.02em}
+  h1 span{color:var(--teal)}
+  .copy p{font-size:clamp(18px,1.5vw,22px);letter-spacing:-.013em;color:#d7dfef;max-width:21.8em;line-height:1.55;margin-top:13px;text-wrap:pretty}
+  .actions,.github,.scene-tools,.gallery-toggle,.motion,.g-head,.g-foot,.read{display:flex;align-items:center}
+  .actions{gap:29px;margin-top:28px}
+  .github{gap:9px;font-weight:600;font-size:15px}
+  .github svg:last-child{color:#b6c6df;margin-left:-4px}
+  .scene-tools{position:absolute;bottom:25px;right:max(4%,calc((100% - 1300px) / 2));gap:9px}
+  .scene-tools button{border-radius:28px;border:1px solid #cae3ff54;background:#060e21b8;backdrop-filter:blur(10px);height:37px;color:#f4f8ff;justify-content:center;transition:background .2s}
+  .scene-tools button:hover{background:#193154;color:var(--teal)}
+  .gallery-toggle{gap:8px;padding:0 15px;font-weight:550;font-size:13px}
+  .motion{width:37px}
+  .hero:not(.paused) .motion svg:last-child,.paused .motion svg:first-child{display:none}
+  .gallery{width:100vw;height:100dvh;max-height:none;max-width:none;inset:0;margin:0;border:0;border-radius:0;overflow:hidden;background:radial-gradient(ellipse at 50% 46%,#1d365c 0%,#0e192e 44%,#050915 85%);color:white;--w:clamp(288px,min(68vw,68svh),650px);--h:min(57svh,480px)}
+  .gallery[open]{display:grid;grid-template-rows:auto 1fr auto}
+  .g-head{justify-content:space-between;padding:clamp(14px,3vw,36px) 5%;position:relative;z-index:1}
+  .g-foot{justify-content:center;gap:25px;padding:20px 0 max(36px,6svh);position:relative}
+  .g-foot output{font:500 15px var(--mono);color:#d2e0fa}
+  .g-foot .icon,.exit{height:46px;width:46px;border:1px solid #ffffff45}
+  .camera{display:grid;place-items:center;perspective:calc(var(--w)*2.25);touch-action:pan-y;min-height:0}
+  .wheel,.panel{width:var(--w);height:min(var(--h),100%);transform-style:preserve-3d}
+  .wheel{position:relative;--radius:calc(var(--w)*.57 / tan(180deg / var(--count)));transform:translateZ(calc(-1 * var(--radius))) rotateY(var(--spin,0deg));transition:transform .65s cubic-bezier(.22,.72,.18,1)}
+  .panel{position:absolute;inset:0;backface-visibility:hidden;transform:rotateY(calc(var(--i) * 360deg / var(--count))) translateZ(var(--radius));border-radius:19px;background:#0a1225;border:1px solid #ffffff3b;box-shadow:0 25px 55px #01081777;display:flex;flex-direction:column;overflow:hidden;opacity:.45;transition:opacity .55s}
+  .panel[tabindex="0"]{opacity:1}
+  .panel img{width:100%;min-height:0;flex:1;object-fit:cover}
+  .panel div{padding:clamp(18px,3vw,32px)}
+  .panel div>span:first-child{color:var(--teal);font:500 12px var(--mono);text-transform:uppercase;letter-spacing:.1em}
+  .panel h2{margin:10px 0;font-size:clamp(26px,3.4vw,48px)}
+  .read{gap:9px;font-weight:600;color:var(--teal);font-size:14px}
+  @media(min-width:1700px){.stage:after{background:linear-gradient(90deg,#06112b85 35%,transparent 59%),linear-gradient(0deg,#080f1c,transparent 18%)}.scene img{object-position:10% 45%}}
+  @media(min-width:731px) and (max-width:1110px){.hero{height:clamp(410px,43vw,468px)}.scene img{width:120%;object-position:25% 55%}.copy p{max-width:41vw}.stage:after{background:linear-gradient(90deg,#040b20bf,#030c2588 34%,transparent 62%),linear-gradient(0deg,#090f1c,transparent 19%)}h1{font-size:6.9vw}}
+  @media(max-width:730px){
+    .hero{align-items:flex-start;height:auto;min-height:clamp(570px,100vw,685px);padding-bottom:clamp(235px,55vw,390px)}
+    .stage{top:auto;height:clamp(300px,67vw,463px);bottom:-3px}
+    .stage:after{background:linear-gradient(#030a24,transparent 29%,transparent 76%,#090f1ca3 95%,#090f1c)}
+    .scene img{width:100%;left:0;object-position:62% 50%}
+    .lights{left:15%;width:68%}
+    .copy{padding:49px 0 8px}
+    .copy p{font-size:clamp(17px,3.5vw,19px);margin-top:11px;max-width:24em}
+    h1{font-size:clamp(44px,12vw,74px);letter-spacing:-.046em}
+    .actions{margin-top:22px;gap:24px}.action{padding:12px 17px;font-size:14px;gap:10px}
+    .github{font-size:14px}
+    .scene-tools{bottom:14px;right:5%}
+  }
+  @media(max-height:550px){.g-head{padding:5px 4%}.g-foot{padding:6px 0}.panel div{padding:10px 15px}.panel div>span:first-child{display:none}.panel h2{font-size:22px;margin:0 0 4px}}
+</style>
+<script>
+  const hero=document.querySelector<HTMLElement>('.hero')!;
+  const scene=hero.querySelector<HTMLElement>('.scene')!;
+  const motion=hero.querySelector<HTMLButtonElement>('.motion')!;
+  const reduced=matchMedia('(prefers-reduced-motion:reduce)');
+  let stopped = reduced.matches;
+  const center = ()=>{scene.style.setProperty('--pitch','0deg');scene.style.setProperty('--yaw','0deg')};
+  function updateMotion(){
+    hero.classList.toggle('paused',stopped);
+    motion.title=stopped?'Play motion':'Pause motion';
+    motion.setAttribute('aria-label',motion.title);
+    if(stopped)center();
+  }
+  updateMotion();
+  motion.onclick=()=>{stopped=!stopped;updateMotion()};
+  reduced.onchange=()=>{stopped=reduced.matches;updateMotion()};
+  hero.addEventListener('pointermove',e=>{
+    if(stopped||e.pointerType==='touch')return;
+    const b=hero.getBoundingClientRect();
+    scene.style.setProperty('--yaw',((e.clientX-b.x)/b.width-.5)*3+'deg');
+    scene.style.setProperty('--pitch',(.5-(e.clientY-b.y)/b.height)*3+'deg');
+  });
+  hero.addEventListener('pointerleave',center);
+  const gallery=document.querySelector<HTMLDialogElement>('#gallery')!;
+  const wheel=gallery.querySelector<HTMLElement>('.wheel')!;
+  const panels=[...gallery.querySelectorAll<HTMLAnchorElement>('.panel')];
+  const count=panels.length;
+  let index=0;
+  const turn=(step:number)=>{
+    index+=step;
+    const active=(index%count+count)%count;
+    wheel.style.setProperty('--spin',(-index*360/count)+'deg');
+    for(const [i,a] of panels.entries()) {
+      a.tabIndex=i===active?0:-1;
+      a.setAttribute('aria-hidden', String(i!==active));
+    }
+    gallery.querySelector('output')!.textContent=String(active+1).padStart(2,'0')+' / '+String(count).padStart(2,'0');
+    if(wheel.contains(document.activeElement))panels[active].focus({preventScroll:true});
+  };
+  hero.querySelector('.gallery-toggle')!.addEventListener('click',()=>{turn(0);gallery.showModal()});
+  gallery.querySelector('.exit')!.addEventListener('click',()=>gallery.close());
+  gallery.querySelector('.prev')!.addEventListener('click',()=>turn(-1));
+  gallery.querySelector('.next')!.addEventListener('click',()=>turn(1));
+  gallery.addEventListener('keydown',e=>{
+    if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();turn(e.key==='ArrowRight'?1:-1)}
+  });
+  let start:number|null=null, skip=false;
+  const camera=gallery.querySelector<HTMLElement>('.camera')!;
+  camera.addEventListener('pointerdown',e=>{start=e.clientX;skip=false});
+  camera.addEventListener('dragstart',e=>e.preventDefault());
+  camera.addEventListener('pointerup',e=>{
+    if(start!==null&&Math.abs(e.clientX-start)>45){turn(e.clientX<start?1:-1);skip=true}
+    start=null;
+  });
+  camera.addEventListener('pointercancel',()=>start=null);
+  panels.forEach((a,i)=>a.addEventListener('click',e=>{
+    if(skip&&e.detail){e.preventDefault();skip=false;return}
+    if(a.tabIndex===0)return;
+    e.preventDefault();
+    const step=((i-index)%count+count)%count;turn(step>count/2?step-count:step);
+  }));
+</script>

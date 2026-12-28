@@ -1,0 +1,42 @@
+---
+import Site from '../../layouts/Site.astro';
+import Study from '../../components/Study.astro';
+import Icon from '../../components/Icon.astro';
+import {url,posts} from '../../blog';
+export function getStaticPaths(){
+  return posts.map((post,index)=>({ params:{slug:post.slug}, props:{post,next:posts[(index+1)%posts.length]} }));
+}
+const {post,next}=Astro.props;
+---
+<Site section="Writing" title={post.title} description={post.description} image={post.image}>
+  <article class="page wrap article">
+    <header>
+      <a href={url('blog/')} class="more"><Icon name="left" size={17}/> All writing</a>
+      <h1>{post.title}</h1>
+      <div class="meta"><span>{post.category}</span><time datetime={post.date}>{post.displayDate}</time><span>{post.reading} min read</span></div>
+    </header>
+    <img class="cover" src={post.image} alt="" fetchpriority="high"/>
+    <div class="prose" set:html={post.intro}/>
+    {post.body && <><Study slug={post.slug}/><div class="prose" set:html={post.body}/></>}
+    {post.source && <div class="related"><a href={post.source} class="more">Explore the related project <Icon name="external" size={17}/></a></div>}
+    {next.slug!==post.slug && <a class="next" href={next.href}><small class="eyebrow">Read next</small><h2>{next.title}<Icon name="right" size={26}/></h2></a>}
+  </article>
+</Site>
+<style>
+  .article{max-width:760px}
+  .article header,.prose,.related,.next{max-width:665px;margin-inline:auto}
+  .article header>.more{margin-bottom:36px}
+  h1{font-size:clamp(47px,6.1vw,74px);line-height:1.02}
+  .meta{margin-top:18px;display:flex;align-items:center;gap:20px;font:500 12px var(--mono);color:var(--dim);flex-wrap:wrap}
+  .meta span:first-child{letter-spacing:.08em;color:var(--teal);text-transform:uppercase}
+  .cover{margin:35px auto;width:100%;border-radius:14px;max-height:365px;object-fit:cover}
+  .prose{font:400 clamp(21px,1.67vw,23px)/1.61 var(--serif);color:#e0e6ef}
+  .prose :global(p){margin:1.1em auto}
+  .prose :global(a){text-decoration:underline;color:var(--teal)}
+  .prose :global(h2){margin:1.35em auto .45em;color:var(--fg);font-size:1.61em}
+  .prose :global(strong){font-weight:680}
+  .related{margin-top:34px}
+  .next{display:block;border-top:1px solid var(--line);padding-top:38px;margin-top:48px}
+  .next h2{display:flex;justify-content:space-between;align-items:center;margin-top:14px;font-size:35px}
+  @media(max-width:480px){.meta{font-size:11px;gap:12px}.cover{margin:25px 0}}
+</style>

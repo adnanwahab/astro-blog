@@ -1,0 +1,86 @@
+---
+import Icon from '../components/Icon.astro';
+import {url,posts,projects} from '../blog';
+import '../styles/site.css';
+const { title, section, description = 'Interactive essays by Adnan Wahab about games, computer graphics, cities and memory.', image = url('art/observatory.webp') } = Astro.props;
+const pageTitle = title ? title + ' · Adnan Wahab' : 'Adnan Wahab · Writing and projects';
+const items = [['Home',''],['Writing','blog/'],['Projects','projects/'],['About','about/']];
+const results = [...posts.map(p=>({ title:p.title, tag:p.category, href:p.href, text:p.description})), ...projects.map(p=>({title:p.name,tag:'Project',href:p.link,text:p.text}))];
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="icon" type="image/svg+xml" href={url('bear.svg')} />
+  <link rel="canonical" href={new URL(Astro.url.pathname,Astro.site)} />
+  <link rel="alternate" type="application/rss+xml" title="Adnan Wahab" href={url('rss.xml')} />
+  <meta name="theme-color" content="#080e1a"/>
+  <meta name="description" content={description}/>
+  <meta property="og:title" content={pageTitle}/>
+  <meta property="og:type" content={section==='Writing' && title!=='Writing'?'article':'website'}/>
+  <meta property="og:image" content={new URL(image,Astro.site)}/>
+  <meta property="og:description" content={description}/>
+  <meta name="twitter:card" content="summary_large_image"/>
+  <title>{pageTitle}</title>
+</head>
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="mast">
+    <div class="wrap row">
+      <a class="brand" href={url()}><img src={url('bear.svg')} alt="" width="35" height="35"/>Adnan Wahab</a>
+      <nav id="nav" aria-label="Main">{items.map(([label,path])=><a href={url(path)} aria-current={label===section?'page':undefined}>{label}</a>)}</nav>
+      <div class="tools">
+        <button id="search" class="icon" aria-label="Search" title="Search (⌘ K)" aria-haspopup="dialog"><Icon name="search" size={21}/></button>
+        <a href={url('rss.xml')} class="icon" aria-label="RSS feed" title="RSS feed"><Icon name="rss" size={20}/></a>
+        <button class="icon" id="menu" aria-expanded="false" aria-controls="nav" aria-label="Menu"><Icon name="menu" size={24}/><Icon name="close" size={24}/></button>
+      </div>
+    </div>
+  </header>
+  <main id="main"><slot /></main>
+  <footer class="wrap footer">
+    <a href={url()} class="by"><img src={url('bear.svg')} width="24" height="24" alt="" />© 2026 Adnan Wahab</a>
+    <div><a href="https://github.com/adnanwahab">GitHub <Icon name="external" size={14}/></a><a href={url('rss.xml')}>RSS <Icon name="rss" size={15}/></a><a href="#top" aria-label="Back to top" class="icon"><Icon name="up" size={17}/></a></div>
+  </footer>
+  <dialog aria-label="Search writing and projects" id="finder">
+    <form method="dialog"><Icon name="search" size={22}/><input placeholder="Search writing and projects…" autocomplete="off" aria-label="Search writing and projects" autofocus /><button aria-label="Close search" type="submit" class="icon"><Icon name="close"/></button></form>
+    <div class="results">
+      {results.map(item=><a href={item.href} data-filter={[item.title,item.tag,item.text].join(' ').toLowerCase()}><span>{item.title}{item.tag==='Project'&&<Icon name="external" size={14}/>}</span><small>{item.tag}</small></a>)}
+      <p hidden role="status">No matches. Try “memory” or “city”.</p>
+    </div>
+  </dialog>
+  <script>
+    const nav = document.querySelector('nav')!;
+    const menu = document.querySelector('#menu')!;
+    function toggle(open:boolean) {
+      nav.classList.toggle('shown', open);
+      menu.setAttribute('aria-expanded', String(open));
+    }
+    menu.addEventListener('click',()=>toggle(!nav.classList.contains('shown')));
+    document.addEventListener('click',e=>{if(!(e.target as Element).closest('.mast')) toggle(false)});
+    const dialog = document.querySelector<HTMLDialogElement>('#finder')!;
+    const field = dialog.querySelector('input')!;
+    const links = Array.from(dialog.querySelectorAll('a'));
+    function filter() {
+      const terms = field.value.toLowerCase().trim().split(/\s+/);
+      for (const link of links) link.hidden = !terms.every(word=>link.dataset.filter!.includes(word));
+      dialog.querySelector('p')!.hidden=links.some(a=>!a.hidden);
+    }
+    function show() {
+      toggle(false); field.value=''; filter(); dialog.showModal();field.focus();
+      dialog.querySelector('.results')!.scrollTop = 0;
+    }
+    field.addEventListener('input',filter);
+    field.addEventListener('keydown',e=>{
+      if(e.key==='Enter'){e.preventDefault(); links.find(a=>!a.hidden)?.click()}
+      if(e.key==='ArrowDown'){e.preventDefault();links.find(a=>!a.hidden)?.focus()}
+    });
+    dialog.addEventListener('click',e=>{if(e.target===dialog) dialog.close()});
+    document.querySelector('#search')!.addEventListener('click',show);
+    document.addEventListener('keydown',e=>{
+      if(document.querySelector('#gallery[open]')) return; if((e.key.toLowerCase()==='k'&&(e.metaKey||e.ctrlKey))||(e.key==='/'&&!dialog.open&&!(e.target instanceof HTMLInputElement))){e.preventDefault();show()}
+      if(e.key==='Escape') toggle(false);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+---
+import Site from '../layouts/Site.astro';
+import Icon from '../components/Icon.astro';
+import {url} from '../blog';
+---
+<Site title="About" section="About">
+  <section class="wrap page about">
+    <h1>About me</h1>
+    <p class="lede">I’m Adnan Wahab, a software engineer and writer in Houston, Texas.</p>
+    <img src={url('art/observatory.webp')} alt="Pixel art of a hilltop observatory overlooking a city at dusk" width="2172" height="724"/>
+    <p>I like to start with a question that sounds a little too big for a browser. What if you could replay a memory from two points of view? What would happen if every building on your street grew another floor?</p>
+    <p>Then I try to make a tiny version you can play with. A slider changes the height of a neighborhood. A button moves you across the room just as a key slips off a desk. Sometimes the best part is finding the thing I left out of the model.</p>
+    <p>You'll find those experiments in my <a href={url('blog/')}>writing</a> and the bigger worlds they come from under <a href={url('projects/')}>projects</a>.</p>
+    <div><a class="more" href="https://github.com/adnanwahab"><Icon name="github" size={18}/> GitHub</a><a class="more" href="https://www.adnanwahab.com/">adnanwahab.com <Icon name="external" size={16}/></a></div>
+  </section>
+</Site>
+<style>
+  .about{max-width:760px}.about img{margin:36px 0;width:100%;height:auto;border-radius:14px}
+  p:not(.lede){font:400 clamp(21px,1.7vw,24px)/1.57 var(--serif);margin-top:22px;color:#e0e6ef}
+  p a{color:var(--teal);text-decoration:underline;text-underline-offset:4px}
+  .about div{display:flex;gap:24px;flex-wrap:wrap;margin-top:36px}
+</style>
