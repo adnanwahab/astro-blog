@@ -1,0 +1,27 @@
+:root{--accent:#c7adff;--gutter:clamp(22px,5vw,74px);background:#0c0a16}
+main{margin:0 auto;max-width:1480px}
+header{position:relative;isolation:isolate;padding:clamp(20px,3.5vw,54px) var(--gutter) 26px}
+header img,header:after{position:absolute;inset:0;width:100%;height:100%;z-index:-2}
+header img{object-fit:cover;width:65%;left:auto;object-position:center 61%}
+header:after{content:'';background:linear-gradient(90deg,#0c0a16 35%,transparent 71%),linear-gradient(transparent 68%,#0c0a16 100%);z-index:-1}
+.brand,label,.heading{display:flex;align-items:center}
+.brand{font-size:1.14rem;font-weight:670;gap:10px;letter-spacing:-.04em}
+.brand svg{width:26px;height:26px;color:var(--accent)}
+header h1{font-size:clamp(2.5rem,6vw,4.95rem);line-height:.99;font-weight:650;letter-spacing:-.06em;margin:26px 0 24px}
+label{background:#171422ef;border:1px solid #ece3ff36;gap:12px;padding:0 15px;max-width:370px;border-radius:11px;color:#d6c3ff}
+label:focus-within{outline:2px solid var(--accent)}
+header label input[type=search]{width:100%;min-width:0;padding:11px 0;outline:0;background:none;border:0;color:white}
+input::placeholder{color:#c2b9d3}
+section{padding:6px var(--gutter) 36px}
+.heading{justify-content:space-between;margin-bottom:18px;gap:12px}
+h2{font-size:1.15rem;letter-spacing:-.025em}
+output,small{color:var(--accent);font:500 .8rem Plex,monospace}
+.books{display:grid;grid-template-columns:repeat(3,1fr);gap:19px}
+.books a{background:#191625;border:1px solid #e8d9ff21;border-radius:14px;overflow:hidden;text-decoration:none;transition:border-color .2s}
+.books a:hover{border-color:var(--accent)}
+.books img{display:block;width:100%;aspect-ratio:2.25;object-fit:cover}
+.books div{padding:16px 17px 19px}
+h3{font-size:1.16rem;font-weight:620;letter-spacing:-.035em;line-height:1.15;margin:7px 0 10px}
+p{font-size:1rem;color:#c9c4d8;line-height:1.45}
+@media(max-width:720px){.books{grid-template-columns:repeat(2,1fr)}header img{object-position:35% center;opacity:.7}header:after{background:linear-gradient(90deg,#0c0a16 35%,transparent 92%),linear-gradient(transparent 55%,#0c0a16 100%)}}
+@media(max-width:490px){.books{grid-template-columns:1fr}h2{font-size:1.04rem}header img{object-position:48% center}}

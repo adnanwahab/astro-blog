@@ -1,0 +1,76 @@
+---
+import {url,posts} from '../blog';
+import Icon from '../components/Icon.astro';
+const {title, description, image, sheet, script} = Astro.props;
+const entries = [
+  { title:'Triptych', href:url('triptych/') },
+  { title:'Arasaka', href:url('arasaka/') },
+  { title:'LlamaTools', href:url('llamatools/') },
+  { title:'Adnan Wahab', href:url() },
+  { title:'Projects', href:url('projects/') }, ...posts
+];
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="theme-color" content="#09090d"/>
+  <title>{title} · Adnan Wahab</title>
+  <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)}/>
+  <link rel="icon" type="image/svg+xml" href={url('bear.svg')}/>
+  <meta name="description" content={description}/>
+  <meta property="og:image" content={new URL(url('triptych/'+image+'.webp'), Astro.site)}/>
+  <link rel="stylesheet" href={url('triptych/'+sheet+'.css')}/>
+  <script is:inline defer src={url('triptych/'+script+'.js')}></script>
+</head>
+<body>
+  <slot/>
+  <dialog id="finder" aria-label="Search this site">
+    <form method="dialog"><Icon name="search"/><input type="search" aria-label="Search" placeholder="Search projects and writing" autofocus/><button aria-label="Close search"><Icon name="close"/></button></form>
+    <nav>{entries.map(item=><a href={item.href}>{item.title}</a>)}</nav>
+    <p hidden role="status">No results</p>
+  </dialog>
+  <script>
+    const finder = document.querySelector<HTMLDialogElement>('#finder')!;
+    const query = finder.querySelector('input')!;
+    const items = Array.from(finder.querySelectorAll('a'));
+    query.oninput = () => {
+      for (const item of items) item.hidden = !item.textContent!.toLowerCase().includes(query.value.trim().toLowerCase());
+      finder.querySelector('p')!.hidden = items.some(i=>!i.hidden);
+    };
+    query.addEventListener('keydown', e => {
+      if (e.key==='Enter') {e.preventDefault();items.find(i=>!i.hidden)?.click()}
+    });
+    function showFinder() {finder.showModal();query.focus();query.select()}
+    document.querySelector('[data-search]')?.addEventListener('click', showFinder);
+    document.addEventListener('keydown', e=>{
+      if (document.querySelector('dialog[open]') || e.target instanceof HTMLInputElement) return;
+      if(e.key==='/' || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase()==='k')) {
+        e.preventDefault(); showFinder();
+      }
+    });
+  </script>
+</body>
+</html>
+<style is:global>
+@font-face{font-family:DM;src:url('@fontsource-variable/dm-sans/files/dm-sans-latin-standard-normal.woff2') format('woff2');font-weight:100 1000;font-display:swap}
+@font-face{font-family:Plex;src:url('@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2') format('woff2');font-weight:500;font-display:swap}
+*{box-sizing:border-box}
+:root{color-scheme:dark;font-family:DM,system-ui,sans-serif;background:#08090d;color:#f8f8ff}
+body,h1,h2,p{margin:0}
+button,a,input{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
+button{border:0;cursor:pointer;background:none;padding:0}
+button, a{touch-action:manipulation}
+button:focus-visible,a:focus-visible,input:focus-visible,pre:focus-visible{outline:3px solid var(--accent,#c7b8ff);outline-offset:3px}
+svg{display:block;flex:none}
+[hidden]{display:none!important}
+dialog{width:min(94vw,650px);max-height:88dvh;background:#15161d;border:1px solid #ffffff30;padding:22px;border-radius:18px;color:#fbfbff;box-shadow:0 40px 90px #000b}
+dialog::backdrop{background:#05050bd9;backdrop-filter:blur(7px)}
+#finder form{display:flex;align-items:center;gap:14px;border-bottom:1px solid #fff2;padding-bottom:15px}
+#finder input{font-size:1.05rem;padding:6px;min-width:0;background:transparent;border:0;flex:1}
+#finder nav{margin-top:12px;max-height:52vh;overflow:auto}
+#finder a{display:block;padding:10px;text-decoration:none;border-radius:6px}
+#finder a:hover{background:#ffffff15}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>

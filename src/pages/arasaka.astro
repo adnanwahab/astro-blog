@@ -1,0 +1,39 @@
+---
+import Exhibit from '../layouts/Exhibit.astro';
+import Mark from '../components/StudioMark.astro';
+import {url} from '../blog';
+---
+<Exhibit title="Arasaka" description="An interactive city signal atlas. Tune in to three short transmissions across a fictional skyline." image="arasaka" sheet="atlas" script="atlas">
+  <main>
+    <div class="scene">
+      <div class="map">
+        <img src={url('triptych/arasaka.webp')} alt="A red sun behind the spire of a dark city, with a transmitter on each side of the tower." draggable="false"/>
+        <div class="scan" aria-hidden="true"></div>
+        <button class="beacon west" aria-label="Tune to West Exchange" data-index="0"><i></i><span>West Exchange</span></button>
+        <button class="beacon middle" aria-label="Tune to Central Spire" data-index="1" aria-pressed="true"><i></i><span>Central Spire</span></button>
+        <button class="beacon east" aria-label="Tune to East Viaduct" data-index="2"><i></i><span>East Viaduct</span></button>
+      </div>
+    </div>
+    <header>
+      <h1><Mark name="arasaka"/>Arasaka</h1><span class="tag">Signal atlas</span>
+      <a href={url('triptych/')}><Mark name="triptych"/>Triptych</a>
+    </header>
+    <section aria-label="Signal receiver">
+      <div class="readout">
+        <div class="message" aria-live="polite">
+          <div class="station"><span id="band">104.2 MHz</span><i></i><span id="kind">Civic relay</span></div>
+          <h2>Central Spire</h2>
+          <p id="log">“The clock on the tower just struck thirteen. Keep the lifts running. Someone upstairs is still trying to get home.”</p>
+        </div>
+        <div class="receiver">
+          <div class="spectrum" aria-hidden="true">{Array.from({length:66},(_,i)=><i style={'--i:'+i}></i>)}</div>
+          <div class="channels" role="group" aria-label="Radio stations">
+            <button data-index="0" aria-pressed="false">89.6</button>
+            <button data-index="1" aria-pressed="true">104.2</button>
+            <button data-index="2" aria-pressed="false">107.7</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</Exhibit>

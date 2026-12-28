@@ -36,3 +36,14 @@ for(const slug of ['visualizing-pensieve','simulating-a-city','a-million-particl
 }
 assert(read('index.html').includes('id="gallery"'));
 console.log('Checked '+pages.length+' HTML pages, '+links+' local links and assets, '+essays.length+' feed entries, the gallery and three studies.');
+
+const studio = read('triptych/index.html');
+const embeds = [...studio.matchAll(/<iframe\b[^>]*data-url="([^"]+)"/g)].map(match=>match[1]);
+assert.deepEqual(embeds,[
+  'https://helioshtml.com/public/nanoswarm.html?embed=swarm',
+  base+'arasaka/', base+'llamatools/'
+]);
+for (const target of embeds) verify(target,'triptych/index.html');
+assert.equal((read('arasaka/index.html').match(/class="beacon /g)||[]).length,3);
+assert.equal((read('llamatools/index.html').match(/data-terms=/g)||[]).length,essays.length);
+console.log('Checked the three Triptych embeds, three signals, and the searchable shelf.');
