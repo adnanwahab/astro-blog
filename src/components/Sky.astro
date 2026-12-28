@@ -45,7 +45,7 @@ const stars = Array.from({length:70}, (_,i)=>({
   <div class="g-foot"><button class="icon prev" aria-label="Previous essay"><Icon name="left" size={24}/></button><output aria-live="polite"></output><button class="icon next" aria-label="Next essay"><Icon name="right" size={24}/></button></div>
 </dialog>
 <style>
-  .hero{position:relative;isolation:isolate;overflow:hidden;background:#030a24;height:clamp(443px,36.8vw,620px);display:flex;align-items:center}
+  .hero{position:relative;isolation:isolate;overflow:hidden;background:#030a24;height:clamp(443px,35.2vw,550px);display:flex;align-items:center}
   .stage{perspective:1250px;position:absolute;inset:0;z-index:-2}
   .scene{position:absolute;inset:-2%;transform-style:preserve-3d;transform:rotateX(var(--pitch,0deg)) rotateY(var(--yaw,0deg));transition:transform .7s cubic-bezier(.1,.6,.2,1)}
   .scene img{height:100%;width:116%;position:absolute;top:0;left:-.8%;object-fit:cover;object-position:14% 46%;transform:translateZ(-130px) scale(1.105);transform-origin:center}
@@ -62,20 +62,20 @@ const stars = Array.from({length:70}, (_,i)=>({
   @keyframes drift{0%,100%{opacity:0;transform:translate(0,10px)}35%{opacity:.94}62%{opacity:.66;transform:translate(-10px,-25px)}95%{opacity:0;transform:translate(14px,-45px)}}
   .paused .scene *{animation-play-state:paused!important}
   .copy{position:relative;padding:9px 0 6px}
-  h1{font-size:clamp(64px,6.75vw,101px);letter-spacing:-.052em;line-height:1.06;font-weight:480;text-shadow:0 4px 20px #07142b36}
-  em{font-weight:450;padding-right:.02em}
+  h1{font-size:clamp(64px,6.65vw,91px);letter-spacing:-.043em;line-height:1.06;font-weight:480;text-shadow:0 4px 20px #07142b36}
+  em{margin-left:.025em;font-weight:450;padding-right:.02em}
   h1 span{color:var(--teal)}
   .copy p{font-size:clamp(18px,1.5vw,22px);letter-spacing:-.013em;color:#d7dfef;max-width:21.8em;line-height:1.55;margin-top:13px;text-wrap:pretty}
   .actions,.github,.scene-tools,.gallery-toggle,.motion,.g-head,.g-foot,.read{display:flex;align-items:center}
   .actions{gap:29px;margin-top:28px}
   .github{gap:9px;font-weight:600;font-size:15px}
-  .github svg:last-child{color:#b6c6df;margin-left:-4px}
+  .github :global(svg:last-child){color:#b6c6df;margin-left:-4px}
   .scene-tools{position:absolute;bottom:25px;right:max(4%,calc((100% - 1300px) / 2));gap:9px}
   .scene-tools button{border-radius:28px;border:1px solid #cae3ff54;background:#060e21b8;backdrop-filter:blur(10px);height:37px;color:#f4f8ff;justify-content:center;transition:background .2s}
   .scene-tools button:hover{background:#193154;color:var(--teal)}
   .gallery-toggle{gap:8px;padding:0 15px;font-weight:550;font-size:13px}
   .motion{width:37px}
-  .hero:not(.paused) .motion svg:last-child,.paused .motion svg:first-child{display:none}
+  .hero:not(.paused) .motion :global(svg:last-child),.paused .motion :global(svg:first-child){display:none}
   .gallery{width:100vw;height:100dvh;max-height:none;max-width:none;inset:0;margin:0;border:0;border-radius:0;overflow:hidden;background:radial-gradient(ellipse at 50% 46%,#1d365c 0%,#0e192e 44%,#050915 85%);color:white;--w:clamp(288px,min(68vw,68svh),650px);--h:min(57svh,480px)}
   .gallery[open]{display:grid;grid-template-rows:auto 1fr auto}
   .g-head{justify-content:space-between;padding:clamp(14px,3vw,36px) 5%;position:relative;z-index:1}
@@ -92,12 +92,13 @@ const stars = Array.from({length:70}, (_,i)=>({
   .panel div>span:first-child{color:var(--teal);font:500 12px var(--mono);text-transform:uppercase;letter-spacing:.1em}
   .panel h2{margin:10px 0;font-size:clamp(26px,3.4vw,48px)}
   .read{gap:9px;font-weight:600;color:var(--teal);font-size:14px}
-  @media(min-width:1700px){.stage:after{background:linear-gradient(90deg,#06112b85 35%,transparent 59%),linear-gradient(0deg,#080f1c,transparent 18%)}.scene img{object-position:10% 45%}}
+  @media(min-width:2200px){.stage{max-width:2200px;margin-inline:auto;mask-image:linear-gradient(90deg,transparent,black 15%,black 85%,transparent)}}
+  @media(min-width:1700px){.stage:after{background:linear-gradient(90deg,#06112b85 35%,transparent 59%),linear-gradient(0deg,#080f1c,transparent 18%)}.scene img{object-position:10% 36%}}
   @media(min-width:731px) and (max-width:1110px){.hero{height:clamp(410px,43vw,468px)}.scene img{width:120%;object-position:25% 55%}.copy p{max-width:41vw}.stage:after{background:linear-gradient(90deg,#040b20bf,#030c2588 34%,transparent 62%),linear-gradient(0deg,#090f1c,transparent 19%)}h1{font-size:6.9vw}}
   @media(max-width:730px){
     .hero{align-items:flex-start;height:auto;min-height:clamp(570px,100vw,685px);padding-bottom:clamp(235px,55vw,390px)}
     .stage{top:auto;height:clamp(300px,67vw,463px);bottom:-3px}
-    .stage:after{background:linear-gradient(#030a24,transparent 29%,transparent 76%,#090f1ca3 95%,#090f1c)}
+    .stage:after{top:-25px;background:linear-gradient(#030a24 26px,transparent 32%,transparent 76%,#090f1ca3 95%,#090f1c)}
     .scene img{width:100%;left:0;object-position:62% 50%}
     .lights{left:15%;width:68%}
     .copy{padding:49px 0 8px}
